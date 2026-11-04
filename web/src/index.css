@@ -1,0 +1,159 @@
+/* Gym after dark: charcoal wall, chalk-white text, the skeleton's green as the one accent */
+:root {
+  --bg: #0e1012;
+  --surface: #161a1d;
+  --surface-2: #1d2226;
+  --line: #2a3035;
+  --line-strong: #3a4248;
+  --ink: #eef1ee;
+  --muted: #a3aaa6;
+  --accent: #7ee36f;
+  --accent-text: #7ee36f; /* accent used as text or outlines */
+  --accent-ink: #0b2208;
+  --hold-bg: #1d2226;
+  --arms: #f2b45a;
+  --feet: #7cc6f0;
+  --flow: #c9a7f2;
+  --danger: #ff8a7a;
+  --shadow: rgb(0 0 0 / 0.8);
+  --display: "Bricolage Grotesque", system-ui, sans-serif;
+  color-scheme: dark;
+  accent-color: var(--accent);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+/* Light: a chalked-up gym in daylight. Accent and label colors darken so text keeps its contrast */
+:root[data-theme="light"] {
+  --bg: #f4f3ee;
+  --surface: #ffffff;
+  --surface-2: #ecebe4;
+  --line: #dcdad1;
+  --line-strong: #bfbcb1;
+  --ink: #171a18;
+  --muted: #565d58;
+  --accent-text: #2a7d24;
+  --hold-bg: #171a18;
+  --arms: #9a5806;
+  --feet: #1b6a9c;
+  --flow: #7344b8;
+  --danger: #b3261e;
+  --shadow: rgb(40 40 30 / 0.35);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+html { scrollbar-color: var(--line-strong) var(--bg); }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; border-radius: 6px; }
+
+.bar {
+  display: flex; align-items: center; gap: 10px;
+  max-width: 1120px; margin: 0 auto; padding: 18px 16px;
+}
+.logo { width: 28px; height: 28px; }
+.theme-toggle {
+  margin-left: auto; display: grid; place-items: center; width: 40px; height: 40px;
+  border-radius: 9999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  transition: border-color 0.15s, color 0.15s;
+}
+.theme-toggle:hover { border-color: var(--accent-text); color: var(--accent-text); }
+.theme-toggle svg { width: 18px; height: 18px; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
+
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 80px; }
+
+.intro { margin-bottom: 32px; }
+h1 {
+  font-family: var(--display); font-weight: 700;
+  font-size: clamp(2.2rem, 5.5vw, 3.6rem); line-height: 1.02; letter-spacing: -0.035em;
+  margin: 0 0 14px; max-width: 14ch; text-wrap: balance;
+}
+.lead { margin: 0; color: var(--muted); max-width: 58ch; font-size: 1.05rem; }
+
+/* Picking a video: the native input stays, just made invisible and full-size, so it keeps its accessibility */
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.drop {
+  position: relative; flex: 1 1 320px; display: grid; gap: 2px;
+  padding: 16px 20px; border-radius: 14px; cursor: pointer;
+  border: 1.5px dashed var(--line-strong); background: var(--surface);
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.drop:hover, .drop:focus-within { border-color: var(--accent-text); background: var(--surface-2); }
+.drop.has-file { border-style: solid; }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.drop-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drop-hint { color: var(--muted); font-size: 0.875rem; }
+
+button { font: inherit; cursor: pointer; }
+.go {
+  padding: 0 28px; min-height: 56px; border-radius: 14px; border: 0;
+  background: var(--accent); color: var(--accent-ink); font-weight: 700;
+  box-shadow: 0 6px 20px -8px rgb(126 227 111 / 0.55);
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+}
+.go:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 24px -8px rgb(126 227 111 / 0.6); }
+.go:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+
+.progress { margin-top: 16px; height: 6px; border-radius: 9999px; background: var(--surface-2); overflow: hidden; }
+.progress span {
+  display: block; height: 100%; background: var(--accent);
+  transform-origin: left; transition: transform 0.25s ease-out;
+}
+.status { margin: 10px 0 0; color: var(--muted); font-size: 0.9rem; }
+.status.error { color: var(--danger); }
+
+.howto {
+  list-style: none; margin: 28px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1px;
+  background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+}
+.howto li { background: var(--bg); padding: 18px 20px; color: var(--muted); font-size: 0.95rem; }
+.howto strong { color: var(--ink); display: block; margin-bottom: 2px; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 380px) 1fr; gap: 28px; margin-top: 28px; align-items: start; }
+@media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+
+/* The canvas sits exactly over the video and draws the skeleton */
+.player { position: relative; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 18px 40px -20px var(--shadow); }
+.player video { display: block; width: 100%; }
+.player canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.tips { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+.tips h2 { font-family: var(--display); font-weight: 700; font-size: 1.6rem; letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
+.meta { margin: 6px 0 20px; color: var(--muted); font-size: 0.9rem; }
+.meta strong { color: var(--ink); }
+.empty { margin: 0; color: var(--muted); }
+.waiting { border-style: dashed; }
+
+.tips ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tip {
+  display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start;
+  padding: 12px; margin: 0 -12px; border-radius: 12px;
+  transition: background-color 0.25s;
+  animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.tip.active { background: var(--surface-2); }
+.tip p { margin: 4px 0 0; }
+.time {
+  min-width: 76px; padding: 4px 10px; border-radius: 9999px;
+  border: 1px solid var(--line-strong); background: transparent; color: var(--ink);
+  font-size: 0.85rem; font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s, color 0.15s;
+}
+.time:hover, .tip.active .time { border-color: var(--accent-text); color: var(--accent-text); }
+
+.kind { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; }
+.kind.arms { color: var(--arms); }
+.kind.feet { color: var(--feet); }
+.kind.flow { color: var(--flow); }
+
+/* The one motion moment: tips settle in one after another */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .tip { animation: none; }
+  .progress span, .go, .drop, .tip { transition: none; }
+}

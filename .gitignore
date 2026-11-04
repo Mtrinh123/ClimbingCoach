@@ -5,3 +5,7 @@ out/
 *.mov
 *.MOV
 *.mp4
+bin/
+obj/
+node_modules/
+dist/

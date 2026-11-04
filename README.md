@@ -32,7 +32,25 @@ On a 35-second bouldering video filmed from behind:
 - **57 frames** were climbing; the walk away from the wall afterwards was skipped.
 - **4 tips**, all confirmed by watching the video: both hands overhead at 8.5–14.5s, feet off the wall at 11.5s, resting on a bent arm at 16–17s, and a big reach with straight legs at 24s.
 
-## Setup
+## Web app
+
+Pick a video in the browser. Pose detection runs **in the browser** with MediaPipe, and only the body points (never the video) go to a C# API that returns the tips. Click a tip to jump to that moment, with the skeleton drawn over the video.
+
+| Folder | What it is |
+|---|---|
+| `web/` | React + TypeScript (Vite) frontend, MediaPipe Tasks Vision |
+| `api/` | ASP.NET Core (.NET 9) API: `POST /analyze`. `Coach.cs` is a port of `coach.py` |
+
+Run both, then open http://localhost:5173:
+
+```bash
+cd api && dotnet run --urls http://localhost:5080
+cd web && npm install && npm run dev
+```
+
+On the sample video the C# API gives the same 4 tips as the Python version. In the browser, MediaPipe's points differ slightly, which currently adds one extra "feet off" at 18.5s; requiring the shape in 2 frames in a row should filter that out.
+
+## Setup (Python prototype)
 
 Needs **Python 3.10+**.
 
@@ -69,6 +87,8 @@ Results go to `out/`:
 | `analyze.py` | Reads the video, runs MediaPipe, draws the skeleton, writes the results |
 | `coach.py` | Measurements and coaching rules. Plain Python, no video libraries |
 | `test_coach.py` | Tests for `coach.py` using made-up body positions |
+| `api/` | C# API with the same rules (`Coach.cs`) |
+| `web/` | React + TypeScript app with in-browser pose detection |
 
 ## Tests
 
@@ -84,6 +104,8 @@ python test_coach.py
 - [x] Tip: feet low on a big reach
 - [x] Tips: hands overhead too long, feet off the wall, long pause
 - [ ] Side-on videos (needs a different way to tell climbing from standing)
-- [ ] Web app: React + TypeScript frontend with pose detection in the browser, ASP.NET Core (C#) API
+- [x] Web app: React + TypeScript frontend with pose detection in the browser, ASP.NET Core (C#) API
+- [ ] Filter one-frame tracking wobbles (feet off at 18.5s in the browser)
+- [ ] C# tests and CI for `api/` and `web/`
 - [x] Tests and CI
 - [ ] Live demo
