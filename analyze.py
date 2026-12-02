@@ -7,7 +7,7 @@ import mediapipe as mp
 from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python.vision import PoseLandmarker, PoseLandmarkerOptions, RunningMode
 
-from coach import BENT_ARM, L_ELBOW, R_ELBOW, bent_arm, find_tips, measure
+from coach import BENT_ARM, L_ELBOW, R_ELBOW, bent_arm, find_tips, measure, summary
 
 HERE = Path(__file__).parent
 MODEL = HERE / "pose_landmarker_full.task"
@@ -52,12 +52,14 @@ def main(video, fps=2.0):
         "body_found_in": len(found),
         "climbing_frames": len(climbing),
         "bent_arm_frames": [f["time_s"] for f in bent],
+        "summary": summary(frames),
         "tips": tips,
         "frames": frames,
     }
     (OUT / "report.json").write_text(json.dumps(report, indent=2))
     print(f"Checked {len(frames)} frames, body found in {len(found)} ({100 * len(found) // max(1, len(frames))}%), climbing in {len(climbing)}.")
     print(f"Bent-arm moments (elbow < {BENT_ARM} deg): {len(bent)} frames at {report['bent_arm_frames']} s")
+    print(f"On the wall {report['summary']['climb_s']}s, straight arms {report['summary']['straight_arms_pct']}% of the time")
     print(f"Tips ({len(tips)}):")
     for t in tips:
         print(f"  {t['start_s']}-{t['end_s']}s  {t['message']}")

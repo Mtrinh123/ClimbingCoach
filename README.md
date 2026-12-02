@@ -94,7 +94,10 @@ Results go to `out/`:
 
 ```bash
 python test_coach.py
+dotnet test api.tests
 ```
+
+Both run the real body points from the sample video (`fixtures/sample_climb.json`) and check for the same 4 tips, so the Python and C# rules can't drift apart. CI also builds `web/`.
 
 ## Roadmap
 
@@ -106,6 +109,6 @@ python test_coach.py
 - [ ] Side-on videos (needs a different way to tell climbing from standing)
 - [x] Web app: React + TypeScript frontend with pose detection in the browser, ASP.NET Core (C#) API
 - [ ] Filter one-frame tracking wobbles (feet off at 18.5s in the browser)
-- [ ] C# tests and CI for `api/` and `web/`
+- [x] C# tests and CI for `api/` and `web/`
 - [x] Tests and CI
 - [ ] Live demo

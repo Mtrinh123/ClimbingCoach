@@ -87,10 +87,10 @@ def high_reach_feet_low(metrics):
 
 
 def runs(frames, test):
-    """Groups consecutive frames that pass test into (first, last) pairs."""
+    """Groups consecutive climbing frames that pass test into (first, last) pairs. Off-wall frames split a run."""
     groups, start = [], None
     for prev, f in zip([None] + frames, frames + [None]):
-        if f is not None and test(f, prev):
+        if f is not None and f.get("climbing") and test(f, prev):
             start = start or f
             last = f
         elif start:
@@ -100,7 +100,7 @@ def runs(frames, test):
 
 
 def still(f, prev):
-    if prev is None:
+    if prev is None or not prev.get("climbing"):  # no comparing across a gap off the wall
         return False
     moved = movement(prev["metrics"].get("pose", {}), f["metrics"].get("pose", {}))
     return moved is not None and moved < STILL
@@ -108,7 +108,6 @@ def still(f, prev):
 
 def find_tips(frames):
     """Coaching tips for a climb. frames: dicts with time_s, climbing and metrics, in time order."""
-    climbing = [f for f in frames if f.get("climbing")]
     tips = []
 
     def tip(start, end, name, message):
@@ -116,31 +115,53 @@ def find_tips(frames):
 
     def still_spans(test, min_s):
         """Stretches of holding still that also pass test, lasting at least min_s seconds."""
-        for first, last in runs(climbing, lambda f, prev: still(f, prev) and test(f["metrics"])):
+        for first, last in runs(frames, lambda f, prev: still(f, prev) and test(f["metrics"])):
             # first is the end of the first still step, so the stretch began one frame earlier
-            start = climbing[climbing.index(first) - 1]["time_s"]
+            start = frames[frames.index(first) - 1]["time_s"]
             if last["time_s"] - start >= min_s:
                 yield start, last["time_s"]
 
-    for start, end in still_spans(bent_arm, MIN_REST_S):
+    rests = list(still_spans(bent_arm, MIN_REST_S))
+    for start, end in rests:
         tip(start, end, "rest_on_bent_arms",
             "You're holding still with bent arms. Straighten them to rest on your skeleton, not your muscles.")
 
     for start, end in still_spans(lambda m: True, LONG_PAUSE_S):
+        if any(s <= end and start <= e for s, e in rests):
+            continue  # the bent-arm tip already covers this stop
         tip(start, end, "long_pause",
             "Long pause on the wall. Plan the sequence from the ground so you can climb through without stopping.")
 
-    for first, last in runs(climbing, lambda f, _: hands_overhead(f["metrics"])):
+    for first, last in runs(frames, lambda f, _: hands_overhead(f["metrics"])):
         if last["time_s"] - first["time_s"] >= OVERHEAD_S:
             tip(first["time_s"], last["time_s"], "hands_overhead",
                 "Both hands above your head for a while. Drop one arm and shake it out when you can.")
 
-    for first, last in runs(climbing, lambda f, _: feet_off(f["metrics"])):
+    for first, last in runs(frames, lambda f, _: feet_off(f["metrics"])):
         tip(first["time_s"], last["time_s"], "feet_off",
             "Your feet came off the wall. Keep weight on your feet to save your arms.")
 
-    for first, last in runs(climbing, lambda f, _: high_reach_feet_low(f["metrics"]) and not feet_off(f["metrics"])):
+    for first, last in runs(frames, lambda f, _: high_reach_feet_low(f["metrics"]) and not feet_off(f["metrics"])):
         tip(first["time_s"], last["time_s"], "feet_low_on_reach",
             "Big reach with straight legs. Step your feet up first so the hold comes to you.")
 
     return sorted(tips, key=lambda t: t["start_s"])
+
+
+def summary(frames):
+    """Time on the wall, and how much of it was on straight arms (frames where an elbow was seen)."""
+    on = [f for f in frames if f.get("climbing")]
+    arms = [f for f in on if "left_elbow" in f["metrics"] or "right_elbow" in f["metrics"]]
+    straight = sum(not bent_arm(f["metrics"]) for f in arms)
+    return {"climb_s": round(on[-1]["time_s"] - on[0]["time_s"], 1) if on else 0,
+            "straight_arms_pct": round(100 * straight / len(arms)) if arms else None}
+
+
+def frames_from_landmarks(width, height, frames, min_visibility=0.5):
+    """Same as the API's Coach.Analyze: frames are {timeS, landmarks: 33 [x, y, visibility] from 0 to 1, or None}."""
+    measured = []
+    for f in sorted(frames, key=lambda f: f["timeS"]):
+        lms = f["landmarks"]
+        m = measure([(x * width, y * height) for x, y, _ in lms], [v >= min_visibility for *_, v in lms]) if lms else {}
+        measured.append({"time_s": f["timeS"], "climbing": m.get("facing_camera") is False, "metrics": m})
+    return measured

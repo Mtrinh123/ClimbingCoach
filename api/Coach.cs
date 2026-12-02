@@ -10,7 +10,8 @@ public record AnalyzeRequest(int Width, int Height, List<FrameIn> Frames);
 
 public record Tip(double StartS, double EndS, string Name, string Message);
 
-public record AnalyzeResponse(int FramesChecked, int ClimbingFrames, List<Tip> Tips);
+/// ClimbS: time on the wall. StraightArmsPct: share of it on straight arms, null if no elbow was seen.
+public record AnalyzeResponse(int FramesChecked, int ClimbingFrames, double ClimbS, int? StraightArmsPct, List<Tip> Tips);
 
 public class Metrics
 {
@@ -87,16 +88,17 @@ public static class Coach
         return hands.Count > 0 && hands.Min() < -1 - HighReach && (m.LegsVsTorso ?? 0) > StraightLegs;
     }
 
-    static bool IsStill(Frame f, Frame? prev) => prev != null && Movement(prev.M.Pose, f.M.Pose) is double d && d < Still;
+    // No comparing across a gap off the wall
+    static bool IsStill(Frame f, Frame? prev) => prev is { Climbing: true } && Movement(prev.M.Pose, f.M.Pose) is double d && d < Still;
 
-    /// Groups consecutive frames that pass the test into (first index, last index) pairs.
+    /// Groups consecutive climbing frames that pass the test into (first index, last index) pairs. Off-wall frames split a run.
     static List<(int First, int Last)> Runs(List<Frame> frames, Func<Frame, Frame?, bool> test)
     {
         var groups = new List<(int, int)>();
         int start = -1;
         for (int i = 0; i <= frames.Count; i++)
         {
-            bool pass = i < frames.Count && test(frames[i], i > 0 ? frames[i - 1] : null);
+            bool pass = i < frames.Count && frames[i].Climbing && test(frames[i], i > 0 ? frames[i - 1] : null);
             if (pass && start < 0) start = i;
             if (!pass && start >= 0) { groups.Add((start, i - 1)); start = -1; }
         }
@@ -105,7 +107,7 @@ public static class Coach
 
     public static List<Tip> FindTips(List<Frame> frames)
     {
-        var c = frames.Where(f => f.Climbing).ToList();
+        var c = frames;
         var tips = new List<Tip>();
 
         IEnumerable<(double, double)> StillSpans(Func<Metrics, bool> test, double minS)
@@ -117,10 +119,12 @@ public static class Coach
             }
         }
 
-        foreach (var (s, e) in StillSpans(BentArmAt, MinRestS))
+        var rests = StillSpans(BentArmAt, MinRestS).ToList();
+        foreach (var (s, e) in rests)
             tips.Add(new(s, e, "rest_on_bent_arms", "You're holding still with bent arms. Straighten them to rest on your skeleton, not your muscles."));
         foreach (var (s, e) in StillSpans(_ => true, LongPauseS))
-            tips.Add(new(s, e, "long_pause", "Long pause on the wall. Plan the sequence from the ground so you can climb through without stopping."));
+            if (!rests.Any(r => r.Item1 <= e && s <= r.Item2)) // the bent-arm tip already covers this stop
+                tips.Add(new(s, e, "long_pause", "Long pause on the wall. Plan the sequence from the ground so you can climb through without stopping."));
         foreach (var (f, l) in Runs(c, (f, _) => HandsOverhead(f.M)))
             if (c[l].TimeS - c[f].TimeS >= OverheadS)
                 tips.Add(new(c[f].TimeS, c[l].TimeS, "hands_overhead", "Both hands above your head for a while. Drop one arm and shake it out when you can."));
@@ -144,6 +148,12 @@ public static class Coach
             // Filmed from behind: facing the camera (or shoulders not seen) means off the wall
             return new Frame(f.TimeS, m.FacingCamera == false, m);
         }).ToList();
-        return new(frames.Count, frames.Count(f => f.Climbing), FindTips(frames));
+        var on = frames.Where(f => f.Climbing).ToList();
+        var arms = on.Where(f => f.M.LeftElbow != null || f.M.RightElbow != null).ToList();
+        double climbS = on.Count > 0 ? Math.Round(on[^1].TimeS - on[0].TimeS, 1) : 0;
+        int? straightPct = arms.Count > 0
+            ? (int)Math.Round(100.0 * arms.Count(f => !BentArmAt(f.M)) / arms.Count, MidpointRounding.ToEven)
+            : null;
+        return new(frames.Count, on.Count, climbS, straightPct, FindTips(frames));
     }
 }

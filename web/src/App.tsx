@@ -11,7 +11,7 @@ const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 
 type Landmarks = number[][]; // 33 × [x, y, visibility], x and y from 0 to 1
 type Frame = { timeS: number; landmarks: Landmarks | null };
 type Tip = { startS: number; endS: number; name: string; message: string };
-type Result = { framesChecked: number; climbingFrames: number; tips: Tip[] };
+type Result = { framesChecked: number; climbingFrames: number; climbS: number; straightArmsPct: number | null; tips: Tip[] };
 
 // Short label and color family for each kind of tip
 const KINDS: Record<string, { label: string; tone: "arms" | "feet" | "flow" }> = {
@@ -60,6 +60,26 @@ function Logo() {
       <path d="M9 21.5c-1.4-3.2-.4-7.6 3-9.9 2.6-1.8 6.4-2.3 9.3-.8 2.6 1.3 3.7 4.2 2.4 6.6-1.1 2-3.4 2.6-5.3 3.6-1.7.9-2.6 2.6-4.3 3.4-2 .9-4.2-.6-5.1-2.9Z" fill="var(--accent)" />
       <circle cx="17.5" cy="15.5" r="1.8" fill="var(--hold-bg)" />
     </svg>
+  );
+}
+
+/** The whole climb as a bar, with a mark where each tip happens. Click a mark to jump there. */
+function Timeline({ tips, duration, now, onJump }: { tips: Tip[]; duration: number; now: number; onJump: (t: number) => void }) {
+  const pct = (t: number) => `${(100 * t) / duration}%`;
+  return (
+    <div className="timeline">
+      {tips.map((t) => (
+        <button
+          key={`${t.name}-${t.startS}`}
+          className={`mark ${KINDS[t.name]?.tone ?? "flow"}`}
+          style={{ left: pct(t.startS), width: `max(8px, ${pct(t.endS - t.startS)})` }}
+          onClick={() => onJump(t.startS)}
+          aria-label={`${KINDS[t.name]?.label ?? t.name} at ${fmt(t)}`}
+          title={`${KINDS[t.name]?.label ?? t.name}, ${fmt(t)}`}
+        />
+      ))}
+      <span className="now" style={{ left: pct(now) }} aria-hidden="true" />
+    </div>
   );
 }
 
@@ -220,15 +240,23 @@ export default function App() {
 
         {src && (
           <div className="layout">
-            <div className="player">
-              <video ref={video} src={src} controls playsInline />
-              <canvas ref={canvas} aria-hidden="true" />
+            <div>
+              <div className="player">
+                <video ref={video} src={src} controls playsInline />
+                <canvas ref={canvas} aria-hidden="true" />
+              </div>
+              {result && video.current?.duration ? (
+                <Timeline tips={result.tips} duration={video.current.duration} now={now} onJump={(t) => video.current && seek(video.current, t)} />
+              ) : null}
             </div>
 
             {result ? (
               <section className="tips" aria-label="Coaching tips">
                 <h2>{result.tips.length === 0 ? "Clean climb" : `${result.tips.length} thing${result.tips.length === 1 ? "" : "s"} to work on`}</h2>
-                <p className="meta">Climbing in {result.climbingFrames} of {result.framesChecked} sampled moments</p>
+                <p className="meta">
+                  On the wall {result.climbS}s
+                  {result.straightArmsPct !== null && <>, straight arms {result.straightArmsPct}% of the time</>}
+                </p>
                 {result.tips.length === 0 && <p className="empty">Nothing to flag. Straight arms, feet on, no long stops.</p>}
                 <ol>
                   {result.tips.map((t, i) => (

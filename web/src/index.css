@@ -151,6 +151,15 @@ button { font: inherit; cursor: pointer; }
 .kind.feet { color: var(--feet); }
 .kind.flow { color: var(--flow); }
 
+/* Tip timeline under the video */
+.timeline { position: relative; height: 14px; margin-top: 12px; border-radius: 7px; background: var(--surface-2); }
+.timeline .mark { position: absolute; top: 0; height: 100%; padding: 0; border: 0; border-radius: 7px; cursor: pointer; opacity: 0.85; }
+.timeline .mark:hover, .timeline .mark:focus-visible { opacity: 1; outline: 2px solid var(--ink); outline-offset: 2px; }
+.timeline .mark.arms { background: var(--arms); }
+.timeline .mark.feet { background: var(--feet); }
+.timeline .mark.flow { background: var(--flow); }
+.timeline .now { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); pointer-events: none; }
+
 /* The one motion moment: tips settle in one after another */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,7 @@
 """Run with: python test_coach.py (no video or MediaPipe needed)."""
+import json
+from pathlib import Path
+
 import coach
 from coach import angle, find_tips, measure, movement
 
@@ -82,4 +85,22 @@ assert tip_names(body(ankle_y=0.8), hanging) == ["feet_off"]             # not a
 assert tip_names(body(ankle_y=0.8), body(ankle_y=1.5, ankle_x=0.8, right_up=True, **REACH)) == [
     "feet_low_on_reach"]                                                   # feet wide apart: still on holds
 
-print("angle, facing, body shape, movement and all five coaching tips: all checks passed")
+# A long stop on bent arms is one tip, not also a long pause
+assert tip_names(*[bent_still] * 7) == ["rest_on_bent_arms"]
+
+# Stepping off the wall breaks a still stretch: no comparing across the gap
+off = {"time_s": 1.0, "climbing": False, "metrics": {}}
+gap = frames(*[bent_still] * 4)
+gap = gap[:2] + [off] + gap[2:]
+assert find_tips(gap) == []                                               # two half-second holds, not one rest
+
+# Real body points from the sample video. api.tests checks the C# port gives these same tips
+SAMPLE_TIPS = [("hands_overhead", 8.5, 14.5), ("feet_off", 11.5, 11.5),
+               ("rest_on_bent_arms", 16.0, 17.0), ("feet_low_on_reach", 24.0, 24.0)]
+sample = json.loads((Path(__file__).parent / "fixtures" / "sample_climb.json").read_text())
+measured = coach.frames_from_landmarks(**sample)
+assert [(t["tip"], t["start_s"], t["end_s"]) for t in find_tips(measured)] == SAMPLE_TIPS
+assert coach.summary(measured) == {"climb_s": 28.0, "straight_arms_pct": 36}
+assert coach.summary([]) == {"climb_s": 0, "straight_arms_pct": None}
+
+print("angle, facing, body shape, movement, all five coaching tips and the sample climb: all checks passed")
